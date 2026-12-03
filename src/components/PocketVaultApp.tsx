@@ -497,17 +497,6 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
         <main id="main-content" className="flex-1">
           {/* Peakline Redshift Atmospheric Hero Stage */}
           <section className="relative overflow-hidden redshift-hero-stage pt-32 pb-20 sm:pt-40 sm:pb-28">
-            {/* Vertical Luminous Redshift Beam */}
-            <div
-              aria-hidden="true"
-              className="redshift-beam pointer-events-none absolute top-0 left-1/2 h-[300px] w-[2px] -translate-x-1/2"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(255,59,34,0) 0%, rgba(255,107,74,0.75) 55%, #FF3B22 100%)",
-                boxShadow: "0 0 28px 6px rgba(255, 59, 34, 0.45)",
-              }}
-            />
-
             {/* Subtle Peakline Mountain Ridge Silhouette */}
             <svg
               aria-hidden="true"
@@ -526,7 +515,7 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
               />
             </svg>
 
-            <div className="relative mx-auto max-w-5xl px-4 sm:px-6 text-center">
+            <div className="relative mx-auto max-w-6xl px-4 sm:px-6 text-center">
               {/* Centered Smoked-Glass Trust Anchor Pill on the Focal Axis */}
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -666,7 +655,7 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
             aria-labelledby="explore-heading"
             className="py-16 sm:py-24"
           >
-            <div className="mx-auto max-w-5xl px-4 sm:px-6">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
               <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                 <div>
                   <h2 id="explore-heading" className="heading-2 text-white">
@@ -900,7 +889,7 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
           {/* How It Works (3 Clear Steps) */}
           <ScrollReveal>
             <section className="py-12 sm:py-20" aria-labelledby="how-heading">
-              <div className="mx-auto max-w-5xl px-4 sm:px-6">
+              <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <h2 id="how-heading" className="heading-2 text-white">
                   Built for clarity, not trading terminals
                 </h2>
@@ -983,7 +972,7 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
               aria-labelledby="faq-heading"
               className="py-16 sm:py-24"
             >
-              <div className="mx-auto max-w-4xl px-4 sm:px-6">
+              <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <h2
                   id="faq-heading"
                   className="heading-2 text-center text-white"
@@ -1041,7 +1030,7 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
 
         {/* Footer with Required CoinGecko Attribution */}
         <footer className="border-t border-white/10 bg-[#120D0B] py-12">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5">
                 <PocketVaultLogo size={28} />

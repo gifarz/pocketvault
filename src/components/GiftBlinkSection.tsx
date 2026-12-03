@@ -57,7 +57,7 @@ export function GiftBlinkSection({
 
   return (
     <section id="gift" aria-labelledby="gift-heading" className="py-16 sm:py-24">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div>
           <span className="glass-pill caption-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[#C88D5C]">
             <Gift size={14} weight="bold" />

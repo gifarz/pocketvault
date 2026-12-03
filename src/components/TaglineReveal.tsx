@@ -65,7 +65,7 @@ export function TaglineReveal() {
         }}
       />
 
-      <div className="relative mx-auto max-w-5xl px-4 sm:px-6 text-center">
+      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 text-center">
         <div className="mx-auto mb-6 h-px w-16 bg-gradient-to-r from-transparent via-[#FF3B22] to-transparent" />
         <p className="heading-2 mx-auto max-w-[760px]">
           {TAGLINE_WORDS.map((word, idx) => {
