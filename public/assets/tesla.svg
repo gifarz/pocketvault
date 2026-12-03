@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#2B0E0E"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#EF4444" stroke-opacity="0.4" stroke-width="2"/>
+  <path d="M15 21C25 18 39 18 49 21L46 25C39 23 35 23 32 27C29 23 25 23 18 25L15 21ZM28 28H36L32 47L28 28Z" fill="#F87171"/>
+  <text x="32" y="56" text-anchor="middle" fill="#FEE2E2" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7">TSLA</text>
+</svg>

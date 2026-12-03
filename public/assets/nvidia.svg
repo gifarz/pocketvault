@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0F2614"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#22C55E" stroke-opacity="0.4" stroke-width="2"/>
+  <path d="M16 34C21 24 31 20 42 23C36 27 32 31 32 36C36 35 41 32 48 27C44 39 34 45 23 42C20 41 18 38 16 34Z" stroke="#4ADE80" stroke-width="3" stroke-linejoin="round" fill="#22C55E" fill-opacity="0.2"/>
+  <text x="32" y="55" text-anchor="middle" fill="#DCFCE7" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7">NVDA</text>
+</svg>

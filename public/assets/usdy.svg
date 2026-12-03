@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0F1E3A"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#3B82F6" stroke-opacity="0.4" stroke-width="2"/>
+  <path d="M16 26L32 16L48 26H16Z" stroke="#93C5FD" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M21 28V40M28 28V40M36 28V40M43 28V40M16 42H48" stroke="#60A5FA" stroke-width="2.8" stroke-linecap="round"/>
+  <text x="32" y="54" text-anchor="middle" fill="#DBEAFE" font-family="system-ui,sans-serif" font-size="10" font-weight="700" letter-spacing="0.8">USDY</text>
+</svg>
