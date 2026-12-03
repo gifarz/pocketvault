@@ -640,7 +640,9 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
                     {formatCompactUsd(totalLiquidityUsd)}
                   </div>
                   <div className="caption-5 text-[#F4EFEA]/50 mt-1">
-                    Live pool depth via CoinGecko Onchain API
+                    {isDevnet
+                      ? "Mainnet pool depth via CoinGecko · Devnet execution"
+                      : "Live pool depth via CoinGecko Onchain API"}
                   </div>
                 </div>
                 <div className="glass-pill rounded-2xl p-5">
@@ -691,6 +693,35 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
                   {refreshing ? "Refreshing..." : "Refresh prices"}
                 </motion.button>
               </div>
+
+              {/* Devnet Clarity Banner */}
+              <AnimatePresence initial={false}>
+                {isDevnet && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#C88D5C]/35 bg-[#C88D5C]/10 px-4 py-3"
+                  >
+                    <p className="caption-2 text-[#F4EFEA]/90">
+                      <span className="font-semibold text-white">
+                        Devnet test mode:
+                      </span>{" "}
+                      Prices and Solana pool depth always reflect live Mainnet
+                      CoinGecko markets, while your deposits, wallet reads, and
+                      Gift Blinks execute for free on Solana Devnet.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setNetwork("mainnet-beta")}
+                      className="pv-transition shrink-0 self-start sm:self-auto rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 caption-3 text-white hover:bg-white/15"
+                    >
+                      Switch to Mainnet
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Animated Category Filter Pills + Search */}
               <div className="mt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
