@@ -127,6 +127,16 @@ export function PocketVaultApp({ initialData }: PocketVaultAppProps) {
   useEffect(() => {
     setGoals(loadGoals());
     setPracticePositions(loadSimulatedPositions());
+
+    // Hydrate freshest live CoinGecko data from edge API on mount
+    fetch("/api/markets")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((fresh: MarketsPayload | null) => {
+        if (fresh?.assets?.length) {
+          setData(fresh);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {

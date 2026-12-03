@@ -1,9 +1,7 @@
 import { getLiveRwaMarkets } from "@/lib/coingecko";
 import { PocketVaultApp } from "@/components/PocketVaultApp";
 
-export const dynamic = "force-dynamic";
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://pocketvault.app";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://coingecko-pocketvault.pages.dev";
 
 const STRUCTURED_DATA = [
   {

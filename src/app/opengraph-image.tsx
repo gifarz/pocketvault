@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 
+export const dynamic = "force-static";
+
 export const alt =
   "PocketVault — Save in Gold, S&P 500, and top stocks on Solana with CoinGecko Fair Price checks";
 export const size = {

@@ -79,8 +79,13 @@ interface CoinGeckoConfig {
   tier: "analyst-pro" | "demo-public";
 }
 
-function getCoinGeckoConfig(): CoinGeckoConfig {
-  const proKey = process.env.COINGECKO_API_KEY?.trim();
+interface CoinGeckoEnv {
+  COINGECKO_API_KEY?: string;
+  COINGECKO_DEMO_API_KEY?: string;
+}
+
+function getCoinGeckoConfig(envOverride?: CoinGeckoEnv): CoinGeckoConfig {
+  const proKey = (envOverride?.COINGECKO_API_KEY ?? process.env.COINGECKO_API_KEY)?.trim();
   if (proKey) {
     return {
       baseUrl: "https://pro-api.coingecko.com/api/v3",
@@ -92,7 +97,7 @@ function getCoinGeckoConfig(): CoinGeckoConfig {
     };
   }
 
-  const demoKey = process.env.COINGECKO_DEMO_API_KEY?.trim();
+  const demoKey = (envOverride?.COINGECKO_DEMO_API_KEY ?? process.env.COINGECKO_DEMO_API_KEY)?.trim();
   return {
     baseUrl: "https://api.coingecko.com/api/v3",
     headers: {
@@ -114,7 +119,6 @@ async function fetchJsonWithTimeout<T>(
     const res = await fetch(url, {
       headers,
       signal: controller.signal,
-      next: { revalidate: 60 },
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -309,12 +313,14 @@ async function fetchSolanaPoolStats(
   };
 }
 
-export async function getLiveRwaMarkets(): Promise<MarketsPayload> {
+export async function getLiveRwaMarkets(
+  envOverride?: CoinGeckoEnv
+): Promise<MarketsPayload> {
   const cacheKey = "pocketvault:rwa-markets:v1";
   const cached = getCached<MarketsPayload>(cacheKey);
   if (cached) return cached;
 
-  const config = getCoinGeckoConfig();
+  const config = getCoinGeckoConfig(envOverride);
   const endpointsUsed: string[] = [];
   const nowIso = new Date().toISOString();
 
@@ -538,7 +544,8 @@ function buildDeterministicHistory(asset: CuratedRwaAsset, days: number): Histor
 
 export async function getAssetHistoricalSeries(
   assetId: string,
-  days = 365
+  days = 365,
+  envOverride?: CoinGeckoEnv
 ): Promise<HistoricalSeriesPayload> {
   const safeDays = [30, 90, 180, 365].includes(days) ? days : 365;
   const cacheKey = `pocketvault:history:${assetId}:${safeDays}`;
@@ -547,7 +554,7 @@ export async function getAssetHistoricalSeries(
 
   const asset =
     CURATED_SOLANA_RWAS.find((a) => a.id === assetId) ?? CURATED_SOLANA_RWAS[0];
-  const config = getCoinGeckoConfig();
+  const config = getCoinGeckoConfig(envOverride);
 
   // Try CoinGecko RWA market_chart first on Analyst/Pro, then CoinGecko coin market_chart
   let prices: [number, number][] | null = null;

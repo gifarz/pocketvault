@@ -5,7 +5,7 @@ import "@fontsource/instrument-serif/400.css";
 import "./globals.css";
 import { SolanaProvider } from "@/components/SolanaProvider";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://pocketvault.app";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://coingecko-pocketvault.pages.dev";
 
 export const viewport: Viewport = {
   themeColor: "#0D0A09",

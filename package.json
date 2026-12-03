@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:pages": "node scripts/build-cf-pages.mjs",
+    "deploy:pages": "npm run build:pages && npx wrangler pages deploy out --project-name coingecko-pocketvault",
     "start": "next start",
     "lint": "eslint"
   },
@@ -31,6 +33,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.170.0"
   }
 }
