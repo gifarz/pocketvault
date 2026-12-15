@@ -31,10 +31,22 @@ import { AssetIcon } from "./AssetIcon";
 const MEMO_PROGRAM_ID = new PublicKey(
   "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
 );
+const TOKEN_PROGRAM_ID = new PublicKey(
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+);
+
+interface WalletSplToken {
+  mint: string;
+  uiAmount: number;
+  decimals: number;
+  symbol: string;
+  priceUsd: number;
+  valueUsd: number;
+}
 
 interface QuotePayload {
   mode: "live-jupiter" | "coingecko-estimate";
-  payToken: "USDC" | "SOL";
+  payToken: string;
   amountUsd: number;
   inputAmountDisplay: number;
   estimatedOutputTokens: number;
@@ -64,8 +76,12 @@ export function SaveAssetModal({
   const { publicKey, sendTransaction, connected } = useWallet();
   const { isDevnet, solscanClusterQuery } = useSolanaNetwork();
 
-  const [payToken, setPayToken] = useState<"USDC" | "SOL">("USDC");
+  const [payToken, setPayToken] = useState<"USDC" | "SOL" | "CUSTOM">("USDC");
   const [amountUsdInput, setAmountUsdInput] = useState("25");
+  const [walletTokens, setWalletTokens] = useState<WalletSplToken[]>([]);
+  const [loadingTokens, setLoadingTokens] = useState(false);
+  const [selectedWalletMint, setSelectedWalletMint] = useState<string>("");
+  const [dustPercent, setDustPercent] = useState<number>(100);
   const [quote, setQuote] = useState<QuotePayload | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -74,35 +90,147 @@ export function SaveAssetModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [txSignature, setTxSignature] = useState<string | null>(null);
 
-  const amountUsd = Number(amountUsdInput);
+  const selectedCustomToken =
+    walletTokens.find((t) => t.mint === selectedWalletMint) ??
+    walletTokens[0] ??
+    null;
+
+  const customAmountUi = selectedCustomToken
+    ? (selectedCustomToken.uiAmount * dustPercent) / 100
+    : 0;
+  const customValueUsd = selectedCustomToken
+    ? (selectedCustomToken.valueUsd * dustPercent) / 100
+    : 0;
+
+  const amountUsd =
+    payToken === "CUSTOM" ? Math.max(0, customValueUsd) : Number(amountUsdInput);
   const isValidAmount =
-    Number.isFinite(amountUsd) && amountUsd >= 1 && amountUsd <= 100_000;
+    payToken === "CUSTOM"
+      ? Boolean(selectedCustomToken && customAmountUi > 0)
+      : Number.isFinite(amountUsd) && amountUsd >= 1 && amountUsd <= 100_000;
 
   useEffect(() => {
     if (!asset) return;
-    setStatusMessage(null);
-    setErrorMessage(null);
-    setTxSignature(null);
-    if (isDevnet) setPayToken("SOL");
+    queueMicrotask(() => {
+      setStatusMessage(null);
+      setErrorMessage(null);
+      setTxSignature(null);
+      if (isDevnet) setPayToken("SOL");
+    });
   }, [asset, isDevnet]);
 
+  // Scan connected wallet SPL tokens for Dust-to-RWA conversion
   useEffect(() => {
-    if (!asset || !isValidAmount) {
-      setQuote(null);
+    if (!asset || isDevnet || !connected || !publicKey || payToken !== "CUSTOM") {
       return;
     }
 
     let cancelled = false;
-    setQuoteLoading(true);
-    setErrorMessage(null);
+    queueMicrotask(() => {
+      if (!cancelled) setLoadingTokens(true);
+    });
+
+    connection
+      .getParsedTokenAccountsByOwner(publicKey, {
+        programId: TOKEN_PROGRAM_ID,
+      })
+      .then(async (res) => {
+        if (cancelled) return;
+        const raw: Array<{ mint: string; uiAmount: number; decimals: number }> =
+          [];
+        for (const acct of res.value) {
+          const info = acct.account.data.parsed?.info;
+          const mint: string | undefined = info?.mint;
+          const uiAmount: number = info?.tokenAmount?.uiAmount ?? 0;
+          const decimals: number = info?.tokenAmount?.decimals ?? 6;
+          if (mint && uiAmount > 0 && mint !== asset.solanaMint) {
+            raw.push({ mint, uiAmount, decimals });
+          }
+        }
+        if (raw.length === 0) {
+          setWalletTokens([]);
+          setSelectedWalletMint("");
+          return;
+        }
+
+        const priceRes = await fetch(
+          `/api/token-prices?mints=${encodeURIComponent(
+            raw.map((r) => r.mint).join(",")
+          )}`
+        );
+        const priceJson = priceRes.ok ? await priceRes.json() : { prices: {} };
+        const priceMap: Record<
+          string,
+          { priceUsd: number; symbol?: string; name?: string }
+        > = priceJson.prices ?? {};
+
+        const enriched: WalletSplToken[] = raw
+          .map((item) => {
+            const p = priceMap[item.mint];
+            const priceUsd = p?.priceUsd ?? 0;
+            return {
+              mint: item.mint,
+              uiAmount: item.uiAmount,
+              decimals: item.decimals,
+              symbol:
+                p?.symbol ||
+                `${item.mint.slice(0, 4)}...${item.mint.slice(-3)}`,
+              priceUsd,
+              valueUsd: item.uiAmount * priceUsd,
+            };
+          })
+          .sort((a, b) => b.valueUsd - a.valueUsd);
+
+        if (!cancelled) {
+          setWalletTokens(enriched);
+          setSelectedWalletMint((prev) =>
+            enriched.some((t) => t.mint === prev)
+              ? prev
+              : (enriched[0]?.mint ?? "")
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setWalletTokens([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTokens(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [asset, isDevnet, connected, publicKey, payToken, connection]);
+
+  useEffect(() => {
+    if (!asset || !isValidAmount) {
+      queueMicrotask(() => setQuote(null));
+      return;
+    }
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setQuoteLoading(true);
+        setErrorMessage(null);
+      }
+    });
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `/api/jupiter/quote?assetId=${encodeURIComponent(
-            asset.id
-          )}&payToken=${payToken}&amountUsd=${amountUsd}`
-        );
+        const params = new URLSearchParams({
+          assetId: asset.id,
+          payToken,
+          amountUsd: String(Math.max(1, Number(amountUsd.toFixed(2)))),
+        });
+        if (payToken === "CUSTOM" && selectedCustomToken) {
+          params.set("inputMint", selectedCustomToken.mint);
+          params.set("inputDecimals", String(selectedCustomToken.decimals));
+          params.set("inputAmountUi", String(customAmountUi));
+          params.set("inputSymbol", selectedCustomToken.symbol);
+        }
+
+        const res = await fetch(`/api/jupiter/quote?${params.toString()}`);
         const data = await res.json();
         if (!cancelled) {
           if (res.ok) {
@@ -124,7 +252,14 @@ export function SaveAssetModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [asset, payToken, amountUsd, isValidAmount]);
+  }, [
+    asset,
+    payToken,
+    amountUsd,
+    isValidAmount,
+    selectedCustomToken,
+    customAmountUi,
+  ]);
 
   async function handleDevnetAirdrop() {
     if (!connected || !publicKey) {
@@ -396,72 +531,147 @@ export function SaveAssetModal({
               </div>
             </div>
 
-            {/* Amount Input */}
+            {/* Amount Input / Dust-to-RWA Converter */}
             <div className="mt-4 rounded-xl border border-white/10 bg-[#0D0A09] p-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="deposit-usd-input"
                   className="title-4 text-[#F4EFEA]"
                 >
-                  Deposit amount (USD value)
+                  {payToken === "CUSTOM"
+                    ? "Convert wallet token"
+                    : "Deposit amount (USD value)"}
                 </label>
                 {!isDevnet && (
                   <div className="inline-flex rounded-lg border border-white/10 bg-[#16110F] p-1">
-                    {(["USDC", "SOL"] as const).map((token) => (
+                    {(
+                      [
+                        { id: "USDC", label: "USDC" },
+                        { id: "SOL", label: "SOL" },
+                        { id: "CUSTOM", label: "Wallet Token" },
+                      ] as const
+                    ).map((tab) => (
                       <button
-                        key={token}
+                        key={tab.id}
                         type="button"
-                        onClick={() => setPayToken(token)}
+                        onClick={() => setPayToken(tab.id)}
                         className={`pv-transition rounded-md px-2.5 py-1 button-xsm transition-colors duration-300 ${
-                          payToken === token
+                          payToken === tab.id
                             ? "bg-[#F4EFEA] text-[#120D0B]"
                             : "text-[#F4EFEA]/60 hover:text-white"
                         }`}
                       >
-                        Pay {token}
+                        {tab.label}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
-              <div className="mt-3 flex items-center gap-2">
-                <span className="title-2 font-mono text-[#F4EFEA]/50">$</span>
-                <input
-                  id="deposit-usd-input"
-                  type="number"
-                  min="1"
-                  max="100000"
-                  step="1"
-                  value={amountUsdInput}
-                  onChange={(e) => setAmountUsdInput(e.target.value)}
-                  className="w-full rounded-xl border border-white/12 bg-[#16110F] px-3 py-2 font-mono title-2 text-white focus:border-[#FF3B22]/70 focus:outline-none"
-                />
-              </div>
+              {payToken === "CUSTOM" ? (
+                <div className="mt-3 space-y-3">
+                  {!connected ? (
+                    <p className="caption-2 rounded-xl border border-white/10 bg-[#16110F] p-3 text-[#F4EFEA]/70">
+                      Connect your Solana Mainnet wallet to scan idle SPL tokens
+                      or airdrops and convert them directly into{" "}
+                      {asset.shortName} via Jupiter.
+                    </p>
+                  ) : loadingTokens ? (
+                    <div className="h-11 rounded-xl bg-white/8 animate-pulse" />
+                  ) : walletTokens.length === 0 ? (
+                    <p className="caption-2 rounded-xl border border-white/10 bg-[#16110F] p-3 text-[#F4EFEA]/70">
+                      No convertible SPL tokens found in this wallet. Switch to
+                      USDC or SOL above, or try Practice Vault below.
+                    </p>
+                  ) : (
+                    <>
+                      <select
+                        value={selectedCustomToken?.mint ?? ""}
+                        onChange={(e) => setSelectedWalletMint(e.target.value)}
+                        aria-label="Select wallet token to convert"
+                        className="w-full rounded-xl border border-white/12 bg-[#16110F] px-3 py-2.5 body-5 text-white focus:border-[#FF3B22]/70 focus:outline-none"
+                      >
+                        {walletTokens.map((t) => (
+                          <option
+                            key={t.mint}
+                            value={t.mint}
+                            className="bg-[#16110F]"
+                          >
+                            {t.symbol} · {t.uiAmount.toFixed(4)}{" "}
+                            {t.valueUsd > 0
+                              ? `(~${formatFiat(t.valueUsd, currency, fxRate)})`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
 
-              {isValidAmount && currency.code !== "usd" && (
-                <p className="caption-4 mt-2 text-[#F4EFEA]/60 font-mono">
-                  Approx. {formatFiat(amountUsd, currency, fxRate)} in{" "}
-                  {currency.label}
-                </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="caption-4 text-[#F4EFEA]/60">
+                          Convert portion:
+                        </span>
+                        <div className="flex gap-1.5">
+                          {[25, 50, 75, 100].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => setDustPercent(pct)}
+                              className={`pv-transition rounded-lg border px-2.5 py-1 button-xsm font-mono ${
+                                dustPercent === pct
+                                  ? "border-[#F4EFEA] bg-[#F4EFEA] text-[#120D0B]"
+                                  : "border-white/10 bg-[#16110F] text-[#F4EFEA]/80 hover:text-white"
+                              }`}
+                            >
+                              {pct}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="title-2 font-mono text-[#F4EFEA]/50">
+                      $
+                    </span>
+                    <input
+                      id="deposit-usd-input"
+                      type="number"
+                      min="1"
+                      max="100000"
+                      step="1"
+                      value={amountUsdInput}
+                      onChange={(e) => setAmountUsdInput(e.target.value)}
+                      className="w-full rounded-xl border border-white/12 bg-[#16110F] px-3 py-2 font-mono title-2 text-white focus:border-[#FF3B22]/70 focus:outline-none"
+                    />
+                  </div>
+
+                  {isValidAmount && currency.code !== "usd" && (
+                    <p className="caption-4 mt-2 text-[#F4EFEA]/60 font-mono">
+                      Approx. {formatFiat(amountUsd, currency, fxRate)} in{" "}
+                      {currency.label}
+                    </p>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {PRESET_USD.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAmountUsdInput(String(preset))}
+                        className={`pv-transition rounded-lg border px-3 py-1.5 button-xsm font-mono transition-colors duration-300 ${
+                          amountUsd === preset
+                            ? "border-[#F4EFEA] bg-[#F4EFEA] text-[#120D0B]"
+                            : "border-white/10 bg-[#16110F] text-[#F4EFEA]/80 hover:border-white/25 hover:text-white"
+                        }`}
+                      >
+                        ${preset}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {PRESET_USD.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setAmountUsdInput(String(preset))}
-                    className={`pv-transition rounded-lg border px-3 py-1.5 button-xsm font-mono transition-colors duration-300 ${
-                      amountUsd === preset
-                        ? "border-[#F4EFEA] bg-[#F4EFEA] text-[#120D0B]"
-                        : "border-white/10 bg-[#16110F] text-[#F4EFEA]/80 hover:border-white/25 hover:text-white"
-                    }`}
-                  >
-                    ${preset}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Live Quote Summary */}

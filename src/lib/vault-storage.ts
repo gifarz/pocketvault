@@ -14,8 +14,17 @@ export interface SimulatedPosition {
   lastUpdated: string;
 }
 
+export interface PriceWatchAlert {
+  id: string;
+  assetId: string;
+  targetPriceUsd: number;
+  requireFairPrice: boolean;
+  createdAt: string;
+}
+
 const GOALS_KEY = "pocketvault:goals:v1";
 const SIM_KEY = "pocketvault:sim-positions:v1";
+const ALERTS_KEY = "pocketvault:price-alerts:v1";
 
 export const DEFAULT_GOALS: SavingsGoal[] = [
   {
@@ -73,6 +82,27 @@ export function saveSimulatedPositions(positions: SimulatedPosition[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(SIM_KEY, JSON.stringify(positions));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadPriceAlerts(): PriceWatchAlert[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(ALERTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePriceAlerts(alerts: PriceWatchAlert[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
   } catch {
     // Ignore storage quota errors
   }

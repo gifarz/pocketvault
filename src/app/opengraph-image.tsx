@@ -37,21 +37,21 @@ export default function OpenGraphImage() {
             left: "50%",
             transform: "translateX(-50%)",
             width: 4,
-            height: 220,
+            height: 200,
             background:
               "linear-gradient(180deg, rgba(255,59,34,0) 0%, rgba(255,107,74,0.9) 65%, #FF3B22 100%)",
           }}
         />
 
-        {/* Brand Pill */}
+        {/* Brand Pill with Vault Emblem */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            padding: "10px 22px",
+            gap: 14,
+            padding: "10px 24px 10px 14px",
             borderRadius: 999,
-            background: "rgba(22, 17, 15, 0.78)",
+            background: "rgba(22, 17, 15, 0.82)",
             border: "1px solid rgba(255, 255, 255, 0.14)",
             fontFamily: "sans-serif",
             fontSize: 18,
@@ -61,12 +61,25 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: 10,
-              height: 10,
-              borderRadius: 999,
-              background: "#FF3B22",
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              border: "2px solid #E6C3A0",
+              background: "#120D0B",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
-          />
+          >
+            <div
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: 999,
+                background: "#FF3B22",
+              }}
+            />
+          </div>
           <span>PocketVault · Powered by CoinGecko API & Solana</span>
         </div>
 

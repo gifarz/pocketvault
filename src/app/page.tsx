@@ -1,7 +1,7 @@
-import { getLiveRwaMarkets } from "@/lib/coingecko";
-import { PocketVaultApp } from "@/components/PocketVaultApp";
+import { HomeOverview } from "@/components/HomeOverview";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://coingecko-pocketvault.pages.dev";
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL || "https://pocketvault-sol.pages.dev";
 
 const STRUCTURED_DATA = [
   {
@@ -51,16 +51,14 @@ const STRUCTURED_DATA = [
   },
 ];
 
-export default async function HomePage() {
-  const initialData = await getLiveRwaMarkets();
-
+export default function HomePage() {
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
       />
-      <PocketVaultApp initialData={initialData} />
+      <HomeOverview />
     </>
   );
 }

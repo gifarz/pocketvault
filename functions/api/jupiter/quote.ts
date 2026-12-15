@@ -10,11 +10,25 @@ interface Env {
   COINGECKO_DEMO_API_KEY?: string;
 }
 
+const SOLANA_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const url = new URL(context.request.url);
   const assetId = url.searchParams.get("assetId") ?? "";
-  const payToken = url.searchParams.get("payToken") === "SOL" ? "SOL" : "USDC";
+  const rawPayToken = url.searchParams.get("payToken") ?? "USDC";
+  const payToken: "USDC" | "SOL" | "CUSTOM" =
+    rawPayToken === "SOL"
+      ? "SOL"
+      : rawPayToken === "CUSTOM"
+        ? "CUSTOM"
+        : "USDC";
   const amountUsd = Number(url.searchParams.get("amountUsd") ?? "25");
+
+  const customMint = url.searchParams.get("inputMint") ?? "";
+  const customDecimals = Number(url.searchParams.get("inputDecimals") ?? "6");
+  const customAmountUi = Number(url.searchParams.get("inputAmountUi") ?? "0");
+  const customSymbol =
+    url.searchParams.get("inputSymbol")?.slice(0, 12) || "TOKEN";
 
   const asset = CURATED_SOLANA_RWAS.find((a) => a.id === assetId);
   if (!asset) {
@@ -23,7 +37,24 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       headers: { "Content-Type": "application/json" },
     });
   }
-  if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 100_000) {
+
+  if (payToken === "CUSTOM") {
+    if (
+      !SOLANA_MINT_RE.test(customMint) ||
+      !Number.isFinite(customAmountUi) ||
+      customAmountUi <= 0 ||
+      !Number.isInteger(customDecimals) ||
+      customDecimals < 0 ||
+      customDecimals > 12
+    ) {
+      return new Response(
+        JSON.stringify({
+          error: "Select a valid wallet token and amount to convert.",
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+  } else if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 100_000) {
     return new Response(
       JSON.stringify({
         error: "Enter a deposit amount between $1 and $100,000.",
@@ -39,11 +70,26 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   const liveAsset =
     markets.assets.find((a) => a.id === asset.id) ?? markets.assets[0];
 
-  const inputMint = payToken === "SOL" ? SOL_NATIVE_MINT : USDC_SOLANA_MINT;
+  const inputMint =
+    payToken === "CUSTOM"
+      ? customMint
+      : payToken === "SOL"
+        ? SOL_NATIVE_MINT
+        : USDC_SOLANA_MINT;
+
   const inputAmountUnits =
-    payToken === "SOL"
-      ? Math.max(10_000, Math.round((amountUsd / markets.solPriceUsd) * 1e9))
-      : Math.max(10_000, Math.round(amountUsd * 1e6));
+    payToken === "CUSTOM"
+      ? Math.max(1, Math.round(customAmountUi * Math.pow(10, customDecimals)))
+      : payToken === "SOL"
+        ? Math.max(10_000, Math.round((amountUsd / markets.solPriceUsd) * 1e9))
+        : Math.max(10_000, Math.round(amountUsd * 1e6));
+
+  const displayAmount =
+    payToken === "CUSTOM"
+      ? Number(customAmountUi.toFixed(4))
+      : payToken === "SOL"
+        ? Number((inputAmountUnits / 1e9).toFixed(4))
+        : Number((inputAmountUnits / 1e6).toFixed(2));
 
   try {
     const jupUrl = `https://lite-api.jup.ag/swap/v1/quote?inputMint=${inputMint}&outputMint=${asset.solanaMint}&amount=${inputAmountUnits}&slippageBps=100`;
@@ -65,12 +111,9 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       return new Response(
         JSON.stringify({
           mode: "live-jupiter",
-          payToken,
+          payToken: payToken === "CUSTOM" ? customSymbol : payToken,
           amountUsd,
-          inputAmountDisplay:
-            payToken === "SOL"
-              ? Number((inputAmountUnits / 1e9).toFixed(4))
-              : Number((inputAmountUnits / 1e6).toFixed(2)),
+          inputAmountDisplay: displayAmount,
           estimatedOutputTokens: Number(outTokens.toFixed(6)),
           priceImpactPct: Number(priceImpactPct.toFixed(3)),
           routeSummary:
@@ -87,19 +130,16 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   }
 
   const estimatedOutputTokens =
-    liveAsset.fairPrice.onchainPriceUsd > 0
+    liveAsset.fairPrice.onchainPriceUsd > 0 && amountUsd > 0
       ? amountUsd / liveAsset.fairPrice.onchainPriceUsd
       : 0;
 
   return new Response(
     JSON.stringify({
       mode: "coingecko-estimate",
-      payToken,
+      payToken: payToken === "CUSTOM" ? customSymbol : payToken,
       amountUsd,
-      inputAmountDisplay:
-        payToken === "SOL"
-          ? Number((amountUsd / markets.solPriceUsd).toFixed(4))
-          : Number(amountUsd.toFixed(2)),
+      inputAmountDisplay: displayAmount,
       estimatedOutputTokens: Number(estimatedOutputTokens.toFixed(6)),
       priceImpactPct: liveAsset.fairPrice.estimatedSlippageFor100UsdPct,
       routeSummary: `${liveAsset.fairPrice.topDex} (CoinGecko pool quote)`,

@@ -3,9 +3,13 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "@fontsource/instrument-serif/400.css";
 import "./globals.css";
+import { getLiveRwaMarkets } from "@/lib/coingecko";
 import { SolanaProvider } from "@/components/SolanaProvider";
+import { AppStateProvider } from "@/lib/app-state-context";
+import { PocketVaultShell } from "@/components/PocketVaultShell";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://coingecko-pocketvault.pages.dev";
+const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL || "https://pocketvault-sol.pages.dev";
 
 export const viewport: Viewport = {
   themeColor: "#0D0A09",
@@ -87,11 +91,13 @@ export const metadata: Metadata = {
   category: "finance",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialData = await getLiveRwaMarkets();
+
   return (
     <html
       lang="en"
@@ -104,7 +110,11 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <SolanaProvider>{children}</SolanaProvider>
+        <SolanaProvider>
+          <AppStateProvider initialData={initialData}>
+            <PocketVaultShell>{children}</PocketVaultShell>
+          </AppStateProvider>
+        </SolanaProvider>
       </body>
     </html>
   );

@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-[#0D0A09] text-white">
-      <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+    <div className="bg-[#0D0A09] text-white">
+      <div className="mx-auto max-w-3xl px-4 pt-28 pb-20 sm:px-6 sm:pt-36">
         <Link
           href="/"
           className="caption-3 text-[#C88D5C] underline hover:text-white"
@@ -36,6 +36,6 @@ export default function PrivacyPage() {
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

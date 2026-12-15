@@ -36,7 +36,7 @@ try {
       CF_PAGES_EXPORT: "1",
       NEXT_PUBLIC_APP_URL:
         process.env.NEXT_PUBLIC_APP_URL ||
-        "https://coingecko-pocketvault.pages.dev",
+        "https://pocketvault-sol.pages.dev",
     },
   });
 } finally {
